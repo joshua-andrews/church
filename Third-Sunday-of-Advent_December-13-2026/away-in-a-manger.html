@@ -130,7 +130,7 @@ button:hover{background:var(--g3)}
     <div class="pic">⭐👶⭐</div>
     <h1>Away in a Manger</h1>
     <p>A slow Christmas carol sing-along, with actions</p>
-    <p style="font-size:clamp(13px,2.2vh,20px)">Words: 1885 · Tune: James R. Murray, 1887 · free to use 🎵</p>
+    <p style="font-size:clamp(13px,2.2vh,20px)">Tune: “Cradle Song” by William J. Kirkpatrick, 1895 · Words: 1885 · free to use 🎵</p>
     <div class="seg speeds"></div><br>
     <button class="big" id="go">▶ Start the song</button>
     <p class="tips" id="pianoStatus">🎹 Loading piano sound…</p>
@@ -150,8 +150,9 @@ button:hover{background:var(--g3)}
 
 <script>
 // ---------- The song: "Away in a Manger" ----------
-// Words: verses 1-2 from 1885, verse 3 from 1892. Tune: "Mueller" by James R. Murray, 1887. All public domain.
-// Each line: [words with hyphens between syllables, picture, action]. Every line has 11 syllables (one per note).
+// Words: verses 1-2 from 1885, verse 3 from 1892. Tune: "Cradle Song" by William J. Kirkpatrick, 1895
+// (the tune sung in Canada, the UK and Ireland). All public domain.
+// Each line: [words with hyphens between syllables, picture, action]. Every line has 11 syllables, one per beat.
 const VERSES = [
   [
     ["A-way in a man-ger, no crib for a bed,", "👶🌾", "Rock a baby in your arms"],
@@ -175,19 +176,21 @@ const VERSES = [
 
 // ---------- Music ----------
 // Waltz time (3 beats in a bar), key of F. Numbers are piano keys: 60 = middle C.
-// Every line: a pick-up note, 3 bars, then a long note. That is 12 beats.
-const MEL = [
-  [72,72,70,69,69,67,65,65,64,62,60],
-  [60,60,62,60,60,67,64,62,60,65,69],
-  [72,72,70,69,69,67,65,65,64,62,60],
-  [60,70,69,67,69,67,65,67,62,64,65]
+// Every line: a pick-up beat, 3 bars, then a long note. That is 12 beats.
+// Each note: [key, start beat, length in beats]. Notes from the hymnal score of "Cradle Song".
+const NOTES = [
+  [[60,0,1],[65,1,1],[65,2,1],[67,3,.5],[69,3.5,.5],[65,4,1],[65,5,1],[69,6,.5],[70,6.5,.5],[72,7,1],[72,8,1],[74,9,1],[70,10,2]],
+  [[67,0,.5],[69,.5,.5],[70,1,1],[70,2,1],[72,3,1],[69,4,1],[69,5,1],[65,6,.5],[69,6.5,.5],[67,7,1],[62,8,1],[65,9,1],[64,10,2]],
+  [[60,0,1],[65,1,1],[65,2,1],[67,3,.5],[69,3.5,.5],[65,4,1],[65,5,1],[69,6,.5],[70,6.5,.5],[72,7,1],[72,8,1],[74,9,1],[70,10,2]],
+  [[67,0,.5],[69,.5,.5],[70,1,1],[70,2,1],[72,3,1],[69,4,1],[69,5,1],[65,6,.5],[69,6.5,.5],[67,7,1],[62,8,1],[64,9,1],[65,10,2]]
 ];
-const OFF = [0,1,2.5,3,4,5,6,7,8,9,10], DUR = [1,1.5,.5,1,1,1,1,1,1,1,2];
+// Each syllable starts on a beat: 0, 1, 2 ... 10.
+const OFF = [0,1,2,3,4,5,6,7,8,9,10];
 const LINE = 12;
 // Left hand: low bass note, then two soft chords ("oom-pah-pah"). One chord per bar,
 // or three names for one bar (one per beat). "-" means rest.
-const CHORD = { F:[41,[48,53,57]], Bb:[46,[50,53,58]], C7:[36,[48,52,58]], Gm:[43,[50,55,58]] };
-const PROG = [["F","F","Bb","F"],["F","C7","Bb","F"],["F","F","Bb","F"],["C7","F","Gm Gm C7","F F -"]];
+const CHORD = { F:[41,[48,53,57]], Bb:[46,[50,53,58]], C:[36,[48,52,55]], C7:[36,[48,52,58]], Gm:[43,[50,55,58]] };
+const PROG = [["F","F","F F Bb","Bb Bb Gm"],["Gm","F","Gm","C C C7"],["F","F","F F Bb","Bb Bb Gm"],["Gm","F","Gm Gm C7","F F -"]];
 const SPEEDS = [[72,"🐌 Extra slow"],[88,"🐢 Slow"],[104,"🐇 Normal"]];
 
 const SEG = [], EV = [];
@@ -196,8 +199,8 @@ function waltz(spec, at){
   EV.push({b:at, d:1, f:(t,d)=>piano(CHORD[p[0]][0],t,d,.55)});
   [1,2].forEach(i => { if(p[i] !== "-") EV.push({b:at+i, d:1, f:(t,d)=>CHORD[p[i]][1].forEach(m=>piano(m,t,d,.28))}); });
 }
-function addLineMusic(mel, prog, at){
-  mel.forEach((m,i) => EV.push({b:at+OFF[i], d:DUR[i], f:(t,d)=>piano(m,t,d,1)}));
+function addLineMusic(notes, prog, at){
+  notes.forEach(([m,o,l]) => EV.push({b:at+o, d:l, f:(t,d)=>piano(m,t,d,1)}));
   prog.forEach((spec,i) => waltz(spec, at + 1 + i*3));
 }
 const parse = txt => txt.split(" ").map(w => w.split("-"));
@@ -206,7 +209,7 @@ const plain = txt => txt.replace(/-/g,"");
 let beat = 0;
 // Intro: the piano plays the last line, then one bar to lead in.
 SEG.push({type:"intro", v:0, start:0, len:15});
-addLineMusic(MEL[3], PROG[3], 0);
+addLineMusic(NOTES[3], PROG[3], 0);
 waltz("C7", 13);
 beat = 15;
 VERSES.forEach((lines,vi) => {
@@ -217,12 +220,12 @@ VERSES.forEach((lines,vi) => {
   }
   lines.forEach((ln,li) => {
     const words = parse(ln[0]);
-    if(words.flat().length !== MEL[li].length) console.warn("Line does not have 11 syllables:", ln[0]);
+    if(words.flat().length !== OFF.length) console.warn("Line does not have 11 syllables:", ln[0]);
     let next = "";
     if(li < lines.length-1) next = "Next: " + plain(lines[li+1][0]);
     else if(vi < VERSES.length-1) next = "Next: Verse " + (vi+2);
     SEG.push({type:"line", v:vi, li, start:beat, len:LINE, words, pic:ln[1], act:ln[2], next});
-    addLineMusic(MEL[li], PROG[li], beat);
+    addLineMusic(NOTES[li], PROG[li], beat);
     beat += LINE;
   });
 });
