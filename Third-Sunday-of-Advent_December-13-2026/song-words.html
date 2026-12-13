@@ -3,151 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Big Words Song Player</title>
+<title>Song Practice</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{font-family:"Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif;color:#FFF8E1;
-  background:radial-gradient(2px 2px at 12% 18%,#fff 60%,transparent),radial-gradient(2px 2px at 58% 12%,#fff 60%,transparent),
-  radial-gradient(1.5px 1.5px at 83% 16%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 30% 30%,#fff 60%,transparent),
-  linear-gradient(180deg,#0B1A3A 0%,#1C3570 60%,#2E4E92 100%);display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
-header h1{font-size:clamp(18px,3vh,30px);margin:0;flex:1}
-button{font:inherit;font-size:clamp(14px,2vh,18px);border:0;border-radius:999px;padding:.5em 1em;background:#FCE4EC;color:#880E4F;cursor:pointer;font-weight:700}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:"Arial Rounded MT Bold","Segoe UI",system-ui,sans-serif;color:#FFF8E1;background:#0B1A3A;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap;background:#122552}
+header h1{font-size:clamp(18px,3vh,28px);margin:0;flex:1;min-width:200px}
+button{font:inherit;font-size:clamp(14px,2.1vh,19px);border:0;border-radius:999px;padding:.5em 1em;background:#FCE4EC;color:#880E4F;cursor:pointer;font-weight:700}
 button:hover{background:#F8BBD0}
-button.go{background:#D81B60;color:#fff}
-#stage{flex:1;display:flex;gap:16px;padding:0 16px 16px;min-height:0}
-#videoBox{flex:0 0 34%;display:flex;flex-direction:column;gap:8px}
-#player{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
-#player iframe{width:100%;height:100%}
-.hint{font-size:clamp(12px,1.7vh,16px);opacity:.85;line-height:1.4}
-#words{flex:1;background:rgba(255,255,255,.93);color:#17361B;border-radius:24px;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;text-align:center;padding:3vh 3vw;cursor:pointer;user-select:none;min-width:0}
-#prev{font-size:clamp(16px,3vh,32px);color:#9aa79c;min-height:1.3em}
-#cur{font-size:clamp(30px,min(5.2vw,11vh),110px);font-weight:800;line-height:1.2;margin:2vh 0;color:#D32F2F;text-wrap:balance}
-#next{font-size:clamp(18px,3.6vh,40px);color:#61786A;min-height:1.3em}
-#count{margin-top:2vh;font-size:clamp(12px,1.8vh,18px);color:#8a8a8a}
-#setup{position:fixed;inset:0;background:rgba(11,26,58,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
-#setup .card{background:#fff;color:#333;border-radius:20px;padding:20px 24px;width:min(760px,96vw);max-height:94vh;overflow:auto}
-#setup h2{margin:.2em 0;color:#880E4F}
-#setup textarea{width:100%;height:42vh;font-size:18px;padding:10px;border-radius:10px;border:2px solid #F8BBD0;font-family:inherit}
-#setup ol{padding-left:1.3em;line-height:1.5}
-[hidden]{display:none!important}
-@media (max-aspect-ratio:1/1){#stage{flex-direction:column}#videoBox{flex:0 0 auto}}
+button.on,button.go{background:#D81B60;color:#fff}
+.seg{display:flex;gap:4px;background:#FCE4EC;border-radius:999px;padding:3px}
+.seg button{background:transparent}
+.seg button.on{background:#D81B60;color:#fff}
+#wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:8px}
+#box{width:min(100%, calc((100vh - 120px) * 16 / 9));aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#box iframe{width:100%;height:100%}
+footer{padding:6px 14px 10px;font-size:clamp(12px,1.7vh,16px);opacity:.85;text-align:center}
+footer a{color:#FFE082}
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title">🎵 Song</h1>
-  <button id="back">← Back a line</button>
-  <button class="go" id="fwd">Next line →</button>
-  <button id="restart">⟲ Start over</button>
-  <button id="edit">✏️ Words</button>
+  <h1 id="title">🎵 Song practice</h1>
+  <button class="go" id="pp">▶ Play</button>
+  <button id="back">⟲ Back 5 seconds</button>
+  <div class="seg" id="speeds"></div>
   <button id="full">⛶ Full screen</button>
 </header>
-<div id="stage">
-  <div id="videoBox">
-    <div id="player"></div>
-    <div class="hint" id="modeHint"></div>
-    <div class="hint"><b>Space</b> or <b>→</b> = next line · <b>←</b> = back · <b>F</b> = full screen · You can also tap the words.</div>
-    <div class="hint" id="ytLink"></div>
-  </div>
-  <div id="words">
-    <div id="prev"></div>
-    <div id="cur">Press ▶ on the video to start</div>
-    <div id="next"></div>
-    <div id="count"></div>
-  </div>
-</div>
-
-<div id="setup" hidden>
-  <div class="card">
-    <h2>Put in the song words (one time only)</h2>
-    <ol>
-      <li>Find the words for this song. The YouTube video's description often has them, or search the song name plus "lyrics".</li>
-      <li>Copy them and paste them in the box below, <b>one line per row</b>. Short lines are easier for the kids.</li>
-      <li>Press <b>Save</b>. This computer remembers them, so you only do this once.</li>
-    </ol>
-    <textarea id="ta" placeholder="Paste the song words here, one line per row."></textarea>
-    <p><button class="go" id="save">Save</button> <button id="cancel">Cancel</button></p>
-  </div>
-</div>
-
+<div id="wrap"><div id="box"><div id="player"></div></div></div>
+<footer><b>Space</b> = play / pause · <b>←</b> = back 5 seconds (sing that part again) · <b>F</b> = full screen ·
+  Video won't play? <a id="yt" target="_blank">Open it on YouTube</a></footer>
 <script>
 const q = new URLSearchParams(location.search);
-const VID = q.get("v") || "";
-const TITLE = q.get("title") || "Song";
-const KEY = "songwords:" + VID;
+const VID = q.get("v") || "", TITLE = q.get("title") || "Song practice";
 const $ = id => document.getElementById(id);
 $("title").textContent = "🎵 " + TITLE;
-document.title = TITLE + " – Big Words";
-$("ytLink").innerHTML = 'Video won\'t play here? <a style="color:#FFE082" target="_blank" href="https://www.youtube.com/watch?v=' + encodeURIComponent(VID) + '">Open it on YouTube</a> and use this page for the words.';
+document.title = TITLE + " – Practice";
+$("yt").href = "https://www.youtube.com/watch?v=" + encodeURIComponent(VID);
 
-let data = JSON.parse(localStorage.getItem(KEY) || "null") || {lines: [], times: []};
-let idx = -1, player = null, ready = false;
-const save = () => localStorage.setItem(KEY, JSON.stringify(data));
-const timed = () => data.lines.length > 0 && data.times.length === data.lines.length && data.times.every(t => typeof t === "number");
-
-function show(){
-  const L = data.lines;
-  if(!L.length){ $("cur").textContent = "Press ✏️ Words to add the song words"; $("prev").textContent = $("next").textContent = $("count").textContent = ""; return; }
-  if(idx < 0){ $("prev").textContent = ""; $("cur").textContent = "Get ready… 🎵"; $("next").textContent = "First: " + L[0]; $("count").textContent = ""; }
-  else {
-    $("prev").textContent = idx > 0 ? L[idx-1] : "";
-    $("cur").textContent = L[idx];
-    $("next").textContent = idx < L.length-1 ? "Next: " + L[idx+1] : "🎉 Last line!";
-    $("count").textContent = "Line " + (idx+1) + " of " + L.length;
-  }
-  $("modeHint").innerHTML = timed()
-    ? "✅ <b>Auto mode:</b> the words move by themselves with the song. (<a href='#' id='clr' style='color:#FFE082'>Redo the timing</a>)"
-    : "👆 <b>Tap mode:</b> press <b>Space</b> when each new line starts. The page learns the timing, so next time the words move by themselves.";
-  const c = $("clr"); if(c) c.onclick = e => { e.preventDefault(); data.times = []; save(); show(); };
-}
-function step(dir){
-  if(!data.lines.length) return;
-  idx = Math.max(-1, Math.min(data.lines.length-1, idx + dir));
-  // learn the timing while the video plays
-  if(dir > 0 && idx >= 0 && !timed() && ready && player.getPlayerState() === 1){
-    data.times[idx] = player.getCurrentTime(); save();
-  }
-  show();
-}
-function follow(){
-  if(!timed() || !ready) return;
-  const t = player.getCurrentTime();
-  let k = -1; data.times.forEach((x,i) => { if(x <= t + 0.15) k = i; });
-  if(k !== idx){ idx = k; show(); }
-}
-setInterval(follow, 120);
-
-$("fwd").onclick = e => { step(1); e.currentTarget.blur(); };
-$("back").onclick = e => { step(-1); e.currentTarget.blur(); };
-$("words").onclick = () => step(1);
-$("restart").onclick = e => { idx = -1; show(); if(ready){ player.seekTo(0, true); player.playVideo(); } e.currentTarget.blur(); };
-$("full").onclick = e => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{}); e.currentTarget.blur(); };
-$("edit").onclick = e => { $("ta").value = data.lines.join("\n"); $("setup").hidden = false; e.currentTarget.blur(); };
-$("cancel").onclick = () => { $("setup").hidden = true; };
-$("save").onclick = () => {
-  const lines = $("ta").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-  if(lines.join("\n") !== data.lines.join("\n")) data = {lines, times: []};
-  save(); idx = -1; $("setup").hidden = true; show();
-};
-document.addEventListener("keydown", e => {
-  if(!$("setup").hidden) return;
-  if(e.key === " " || e.key === "ArrowRight"){ e.preventDefault(); step(1); }
-  else if(e.key === "ArrowLeft"){ e.preventDefault(); step(-1); }
-  else if(e.key === "f" || e.key === "F"){ $("full").click(); }
+let player = null, ready = false, rate = 1;
+const SPEEDS = [[0.75, "🐢 Slower"], [1, "Normal"]];
+SPEEDS.forEach(([r, label]) => {
+  const b = document.createElement("button");
+  b.textContent = label; b.dataset.r = r; if(r === rate) b.classList.add("on");
+  b.onclick = e => { setRate(r); e.currentTarget.blur(); };
+  $("speeds").appendChild(b);
 });
-
-// YouTube player
+function setRate(r){
+  rate = r;
+  if(ready) player.setPlaybackRate(r);
+  document.querySelectorAll("#speeds button").forEach(b => b.classList.toggle("on", +b.dataset.r === r));
+}
+function toggle(){ if(!ready) return; player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); }
+function back(){ if(!ready) return; player.seekTo(Math.max(0, player.getCurrentTime() - 5), true); player.playVideo(); }
+function full(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(()=>{}); }
+$("pp").onclick = e => { toggle(); e.currentTarget.blur(); };
+$("back").onclick = e => { back(); e.currentTarget.blur(); };
+$("full").onclick = e => { full(); e.currentTarget.blur(); };
+document.addEventListener("keydown", e => {
+  if(e.key === " "){ e.preventDefault(); toggle(); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); back(); }
+  else if(e.key === "f" || e.key === "F") full();
+});
 const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
 window.onYouTubeIframeAPIReady = () => {
-  player = new YT.Player("player", { videoId: VID, playerVars: { rel: 0, playsinline: 1 },
-    events: { onReady: () => { ready = true; },
-              onStateChange: ev => { if(ev.data === 0){ $("cur").textContent = "🎉 Great singing!"; $("next").textContent = ""; } } } });
+  player = new YT.Player("player", { videoId: VID, playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+    events: {
+      onReady: () => { ready = true; player.setPlaybackRate(rate); },
+      onStateChange: ev => { $("pp").textContent = ev.data === 1 ? "⏸ Pause" : "▶ Play"; if(ev.data === 1) player.setPlaybackRate(rate); }
+    } });
 };
-if(!data.lines.length) $("setup").hidden = false;
-show();
 </script>
 </body>
 </html>
